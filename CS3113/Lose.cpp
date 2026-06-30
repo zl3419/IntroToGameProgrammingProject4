@@ -82,13 +82,13 @@ void Lose::update(float deltaTime)
 {
    UpdateMusicStream(mGameState.bgm);
 
-  // mGameState.hinako->update(
-  //    deltaTime,      // delta time / fixed timestep
-  //    nullptr,        // player
-  //    mGameState.map, // map
-  //    nullptr,        // collidable entities
-  //    0               // col. entity count
-  // );
+   mGameState.hinako->update(
+      deltaTime,      // delta time / fixed timestep
+      nullptr,        // player
+      mGameState.map, // map
+      nullptr,        // collidable entities
+      0               // col. entity count
+   );
 
 }
 
@@ -96,6 +96,7 @@ void Lose::render()
 {
    ClearBackground(ColorFromHex(mBGColourHexCode));
     DrawText("You Lose", 200, 250, 40, GREEN);
+   mGameState.hinako->render();
 }
 
 void Lose::shutdown()

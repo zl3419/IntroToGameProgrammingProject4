@@ -40,8 +40,6 @@ void main()
             )
         );
         finalColor = vec4(luminance.rgb * brightness, color.a);
-        
-        //finalColor = vec4(colour.rgb * brightness, colour.a);
     }
     else
     {

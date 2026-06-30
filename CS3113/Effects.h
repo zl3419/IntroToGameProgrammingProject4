@@ -1,7 +1,7 @@
-#include "Dungeon.h"
-
 #ifndef EFFECTS_H
 #define EFFECTS_H
+#include "Scene.h"
+
 
 enum EffectType { NONE, FADEIN, FADEOUT, SHRINK, GROW };
 

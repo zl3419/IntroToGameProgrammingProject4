@@ -9,7 +9,7 @@ void Start::initialise()
 {
    mGameState.nextSceneID =   NO_SCENE;
 
-   mGameState.bgm = LoadMusicStream("assets/That Zen Moment.mp3");
+   mGameState.bgm = LoadMusicStream("assets/Evening.mp3");
    SetMusicVolume(mGameState.bgm, 0.33f);
    PlayMusicStream(mGameState.bgm);
 
@@ -59,7 +59,7 @@ void Start::initialise()
 
    // Assets from @see https://sscary.itch.io/the-adventurer-female
    mGameState.hinako = new Entity(
-      {mOrigin.x, mOrigin.y - 200.0f},
+      {mOrigin.x, mOrigin.y},
       {250.0f * sizeRatio, 250.0f},
       hinakoTextures,
       ATLAS,
@@ -95,8 +95,24 @@ void Start::update(float deltaTime)
 void Start::render()
 {
    ClearBackground(ColorFromHex(mBGColourHexCode));
-    DrawText("Eric's Game", 400, 250, 70, GREEN);
-     DrawText("Press Enter", 300, 400, 40, GREEN);
+   Texture bg = LoadTexture("assets/school.png");
+   DrawTexturePro(
+      bg,
+      {
+         0,
+         0,
+         (float)bg.width,
+         (float)bg.height
+      },
+      {0, 0, 1000, (float)bg.height / (float)bg.width * 1000},
+      {0, 0},
+      0,
+      WHITE
+   );
+   DrawText("Escape This School", 200, 150, 70, GREEN);
+   DrawText("press W/A/S/D to move", 200, 250, 50, GREEN);
+   DrawText("press Enter to Start", 200, 330, 50, GREEN);
+
 }
 
 void Start::shutdown()

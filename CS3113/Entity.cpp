@@ -14,7 +14,7 @@ Entity::Entity(Vector2 position, Vector2 scale, const char *textureFilepath,
     EntityType entityType) : mPosition {position}, mVelocity {0.0f, 0.0f}, 
     mAcceleration {0.0f, 0.0f}, mScale {scale}, mMovement {0.0f, 0.0f}, 
     mColliderDimensions {scale}, mCurrentTexture {LoadTexture(textureFilepath)}, 
-    mTextureType {SINGLE}, mAnimation {WALK_LEFT}, mPreviousDirection {WALK_LEFT}, 
+    mTextureType {SINGLE}, 
     mAnimationAtlas {{}}, mAnimationIndices {}, mFrameSpeed {0}, 
     mSpeed {DEFAULT_SPEED}, mAngle {0.0f}, mEntityType {entityType} { }
 
@@ -25,18 +25,66 @@ Entity::Entity(Vector2 position, Vector2 scale, std::map<Animation, std::string>
         mAcceleration {0.0f, 0.0f}, mMovement { 0.0f, 0.0f }, mScale {scale},
         mColliderDimensions {scale}, 
         mTextureType {ATLAS}, mSpriteSheetDimensions {spriteSheetDimensions},
-        mAnimationAtlas {animationAtlas}, mAnimation {WALK_LEFT}, 
-        mPreviousDirection {WALK_LEFT}, 
-        mAnimationIndices {animationAtlas.at(WALK_LEFT)}, 
+        mAnimationAtlas {animationAtlas}, 
         mFrameSpeed {DEFAULT_FRAME_SPEED}, mAngle { 0.0f }, 
         mSpeed { DEFAULT_SPEED }, mEntityType {entityType} 
-{
-    mTextures[WALK_LEFT]  = LoadTexture(textures[WALK_LEFT].c_str());
-    mTextures[WALK_RIGHT] = LoadTexture(textures[WALK_RIGHT].c_str());
-    mTextures[IDLE_LEFT]  = LoadTexture(textures[IDLE_LEFT].c_str());
-    mTextures[IDLE_RIGHT] = LoadTexture(textures[IDLE_RIGHT].c_str());
-    mTextures[CHARGING]   = LoadTexture(textures[CHARGING].c_str());
-    
+{   
+    if (mEntityType == CHEST){
+        mIsMovingUp = true;
+        mFrameSpeed = 2;
+        mAnimation = CHEST_IDLE;
+        mPreviousDirection = CHEST_IDLE;
+        mAnimationIndices = animationAtlas.at(CHEST_IDLE);
+        mTextures[CHEST_IDLE] = LoadTexture(textures[CHEST_IDLE].c_str());
+        mTextures[CHEST_OPEN] = LoadTexture(textures[CHEST_OPEN].c_str());
+
+    } else if (mEntityType == DOOR){
+        mFrameSpeed = 2;
+        mAnimation = OPEN;
+        mPreviousDirection = OPEN;
+        mAnimationIndices = animationAtlas.at(OPEN);
+
+        mTextures[OPEN] = LoadTexture(textures[OPEN].c_str());
+        mTextures[CLOSE] = LoadTexture(textures[CLOSE].c_str());
+    } else if (mEntityType == PLAYER) {
+        mAnimation = WALK_LEFT;
+        mPreviousDirection = WALK_LEFT;
+        mAnimationIndices = animationAtlas.at(WALK_LEFT);
+
+        mTextures[IDLE_DOWN]  = LoadTexture(textures[IDLE_DOWN].c_str());
+        mTextures[WALK_DOWN]  = LoadTexture(textures[WALK_DOWN].c_str());
+        mTextures[IDLE_UP]    = LoadTexture(textures[IDLE_UP].c_str());
+        mTextures[WALK_UP]    = LoadTexture(textures[WALK_UP].c_str());
+        mTextures[IDLE_LEFT]  = LoadTexture(textures[IDLE_LEFT].c_str());
+        mTextures[WALK_LEFT]  = LoadTexture(textures[WALK_LEFT].c_str());
+        mTextures[IDLE_RIGHT] = LoadTexture(textures[IDLE_RIGHT].c_str());
+        mTextures[WALK_RIGHT] = LoadTexture(textures[WALK_RIGHT].c_str());
+
+        mTextures[ATK_D] = LoadTexture(textures[ATK_D].c_str());
+        mTextures[ATK_U] = LoadTexture(textures[ATK_U].c_str());
+        mTextures[ATK_L] = LoadTexture(textures[ATK_L].c_str());
+        mTextures[ATK_R] = LoadTexture(textures[ATK_R].c_str());
+    } else if (mEntityType == TEACHER) {
+        mFrameSpeed = 0.5f;
+        mAnimation = NEU;
+        mPreviousDirection = NEU;
+        mAnimationIndices = animationAtlas.at(NEU);
+
+        mTextures[NEU] = LoadTexture(textures[NEU].c_str());
+        mTextures[ANG] = LoadTexture(textures[ANG].c_str());
+        mTextures[ANN] = LoadTexture(textures[ANN].c_str());
+        mTextures[SAD] = LoadTexture(textures[SAD].c_str());
+        mTextures[SMI] = LoadTexture(textures[SMI].c_str());
+
+    } else if (mEntityType == BOOK) {
+        mFrameSpeed = 5;
+        mAnimation = EXPAND;
+        mPreviousDirection = EXPAND;
+        mAnimationIndices = animationAtlas.at(EXPAND);
+
+        mTextures[EXPAND] = LoadTexture(textures[EXPAND].c_str());
+    }
+
     mAnimationIndices = mAnimationAtlas.at(mAnimation);
     mCurrentTexture = mTextures.at(mAnimation);
     mCurrentSpriteSheetDimensions = mSpriteSheetDimensions.at(mAnimation);
@@ -44,11 +92,36 @@ Entity::Entity(Vector2 position, Vector2 scale, std::map<Animation, std::string>
 
 Entity::~Entity()
 { 
+    UnloadTexture(mTextures[CHARGING]);
+
     UnloadTexture(mTextures[WALK_LEFT]);
     UnloadTexture(mTextures[WALK_RIGHT]);
     UnloadTexture(mTextures[IDLE_LEFT]);
     UnloadTexture(mTextures[IDLE_RIGHT]);
-    UnloadTexture(mTextures[CHARGING]);
+    UnloadTexture(mTextures[IDLE_UP]);
+    UnloadTexture(mTextures[IDLE_DOWN]);
+    UnloadTexture(mTextures[WALK_UP]);
+    UnloadTexture(mTextures[WALK_DOWN]);
+
+    UnloadTexture(mTextures[ATK_D]);
+    UnloadTexture(mTextures[ATK_U]);
+    UnloadTexture(mTextures[ATK_L]);
+    UnloadTexture(mTextures[ATK_R]);
+
+    UnloadTexture(mTextures[OPEN]);
+    UnloadTexture(mTextures[CLOSE]);
+
+    UnloadTexture(mTextures[CHEST_OPEN]);
+    UnloadTexture(mTextures[CHEST_IDLE]);
+
+    UnloadTexture(mTextures[NEU]);
+    UnloadTexture(mTextures[ANG]);
+    UnloadTexture(mTextures[ANN]);
+    UnloadTexture(mTextures[SAD]);
+    UnloadTexture(mTextures[SMI]);    
+
+    UnloadTexture(mTextures[EXPAND]);    
+
 };
 
 void Entity::checkCollisionY(Entity *collidableEntities, int collisionCheckCount)
@@ -206,15 +279,15 @@ bool Entity::isColliding(Entity *other) const
 
 void Entity::animate(float deltaTime)
 {
-    if (mAnimation != CHARGING) mPreviousDirection = mAnimation;
-
-    if (mAnimation != CHARGING && GetLength(mMovement) > 0)
-        mAnimation = mAnimation == IDLE_LEFT || mAnimation == WALK_LEFT ? 
-            WALK_LEFT : WALK_RIGHT;
-    else if (mAnimation != CHARGING && GetLength(mMovement) == 0) 
-        mAnimation = mAnimation == WALK_LEFT || mAnimation == IDLE_LEFT ? 
-            IDLE_LEFT : IDLE_RIGHT;
-
+//    if (mAnimation != CHARGING) mPreviousDirection = mAnimation;
+//
+//    if (mAnimation != CHARGING && GetLength(mMovement) > 0)
+//        mAnimation = mAnimation == IDLE_LEFT || mAnimation == WALK_LEFT ? 
+//            WALK_LEFT : WALK_RIGHT;
+//    else if (mAnimation != CHARGING && GetLength(mMovement) == 0) 
+//        mAnimation = mAnimation == WALK_LEFT || mAnimation == IDLE_LEFT ? 
+//            IDLE_LEFT : IDLE_RIGHT;
+//
     mAnimationIndices             = mAnimationAtlas.at(mAnimation);
     mCurrentTexture               = mTextures.at(mAnimation);
     mCurrentSpriteSheetDimensions = mSpriteSheetDimensions.at(mAnimation);
@@ -288,40 +361,86 @@ void Entity::AIActivate(Entity *target)
     }
 }
 
-void Entity::update(float deltaTime, Entity *player, Map *map, 
-    Entity *collidableEntities, int collisionCheckCount)
+void Entity::updateAtk(float deltaTime) //use this for atk
 {
+    animate(deltaTime);
+    return;
+}
+void Entity::update(float deltaTime, Entity *player, Map *map, Entity *collidableEntities, int collisionCheckCount)
+{   
+    numOfUpdates++;
+    if (mEntityType == PLAYER) {
+        switch (mAnimation)
+        {
+        case ATK_D:
+            mAnimation = IDLE_DOWN;
+            break;
+        case ATK_U:
+            mAnimation = IDLE_UP;
+            break;
+        case ATK_L:
+            mAnimation = IDLE_LEFT;
+            break;
+        case ATK_R:
+            mAnimation = IDLE_RIGHT;
+            break;
+        
+        default:
+            break;
+        }
+        mCollideEnemy = false;
+        for (int i = 0; i < collisionCheckCount; i++){
+            if (isColliding(&collidableEntities[i]))
+                mCollideEnemy = true;
+        } 
+        mPosition.y += mMovement.y * mSpeed * deltaTime;
+        mPosition.x += mMovement.x * mSpeed * deltaTime;
+        animate(deltaTime);
+        return;
+    }
+    if (mEntityType == DOOR) {
+        animate(deltaTime);
+        return;
+    }
+    if (mEntityType == CHEST) {
+        if (mPosition.x > 0) {
+            if (mPosition.y < 400) {
+                mIsMovingUp = false;
+            } else if (mPosition.y > 600) {
+                mIsMovingUp = true;
+            }
+            if (mAnimation == CHEST_IDLE) {
+                if (mIsMovingUp) mPosition.y -= mSpeed * deltaTime;
+                else             mPosition.y += mSpeed * deltaTime;
+
+            }
+
+            animate(deltaTime);
+        }
+        return;
+    }
+    if (mEntityType == TEACHER)
+    {
+        animate(deltaTime);
+        return;
+    }
+    if (mEntityType == BOOK) {
+        animate(deltaTime);
+        mPosition.y += mMovement.y * mSpeed * deltaTime / 2;
+        mPosition.x += mMovement.x * mSpeed * deltaTime / 2;                
+        return;
+    }
+    
     if (mEntityStatus == INACTIVE) return;
     if (mEntityType == NPC)        AIActivate(player);
-
 
     mVelocity.x = mMovement.x * mSpeed;
 
     mVelocity.x += mAcceleration.x * deltaTime;
     mVelocity.y += mAcceleration.y * deltaTime;
 
-    if (mAIType == BOUNCER) {
-        mVelocity.y = mMovement.y * mSpeed; 
-    }
-    if (mAIType == WANDERER) {
-        ;
-    }
-
-
-
-    // ––––– JUMPING ––––– //
-    if (mIsJumping)
-    {
-        // STEP 1: Immediately return the flag to its original false state
-        mIsJumping = false;
-
-
-        // STEP 2: The player now acquires an upward velocity
-        mJumpingPower = 500;
-        if (isCollidingBottom())
-            mVelocity.y -= mJumpingPower;
-        
-    }
+    if (GetLength(getMovement()) > 1.0f) 
+        normaliseMovement();
     resetColliderFlags();
 
     mPosition.y += mVelocity.y * deltaTime;
@@ -332,13 +451,7 @@ void Entity::update(float deltaTime, Entity *player, Map *map,
     checkCollisionX(collidableEntities, collisionCheckCount);
     checkCollisionX(map);
 
-    if (mTextureType == ATLAS) 
-        animate(deltaTime);
-    mCollideEnemy = false;
-    for (int i = 0; i < collisionCheckCount; i++){
-        if (isColliding(&collidableEntities[i]))
-            mCollideEnemy = true;
-    } 
+
     
 }
 
@@ -351,12 +464,8 @@ void Entity::render()
     switch (mTextureType)
     {
         case SINGLE:
-            // Whole texture (UV coordinates)
             textureArea = {
-                // top-left corner
                 0.0f, 0.0f,
-
-                // bottom-right corner (of texture)
                 static_cast<float>(mCurrentTexture.width),
                 static_cast<float>(mCurrentTexture.height)
             };
@@ -393,9 +502,19 @@ void Entity::render()
         mAngle, WHITE
     );
 
-    // displayCollider();
-}
+    //speak
+    if (!mSpeech.empty())
+    {
 
+        DrawText(
+            mSpeech.c_str(),
+            mPosition.x + 30,
+            mPosition.y - 40,
+            20,
+            WHITE
+        );
+    }
+}
 void Entity::displayCollider() 
 {
     // draw the collision box
@@ -413,4 +532,37 @@ void Entity::displayCollider()
         colliderBox.height, // Height
         GREEN               // Color
     );
+}
+void Entity::speak(const std::string& speech)
+{   
+    mSpeech = speech;
+}
+void Entity::atk()
+{
+    switch (mAnimation)
+    {
+    case WALK_DOWN:
+    case IDLE_DOWN:
+    case ATK_D:
+        mAnimation = ATK_D;
+        break;
+
+    case WALK_UP:
+    case IDLE_UP:
+    case ATK_U:
+        mAnimation = ATK_U;
+        break;
+
+    case WALK_LEFT:
+    case IDLE_LEFT:
+    case ATK_L:
+        mAnimation = ATK_L;
+        break;
+
+    case WALK_RIGHT:
+    case IDLE_RIGHT:
+    case ATK_R:
+        mAnimation = ATK_R;
+        break;
+    }
 }

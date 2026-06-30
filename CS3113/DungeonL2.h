@@ -1,23 +1,32 @@
 #include "Scene.h"
 
 
-
 class DungeonL2 : public Scene {
 private:
     unsigned int mLevelData[16 * 8] = {
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,3,
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4,0,
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0,0,
-        4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0,0,
-        4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0,0,
-        4, 4, 4, 4, 2, 4, 2, 4, 4, 4, 4, 4, 4, 4, 0,0,
+        4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,3,
+        4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4,0,
+        4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0,0,
+        4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0,0,
+        4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0,0,
+        4, 4, 4, 4, 2, 4, 4, 4, 4, 4, 4, 4, 4, 4, 0,0,
         4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 0,0,
         4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 0,0
     };
+    float mfarmRatio;
+    bool mDoorHasBeenFound;
+    bool mSheHasKey;
+    bool mDoorHasBeenOpened;
+    bool mSheHasAxe;
+    int mTimeOfThisScene;
+    int mTimeSheFoundDoor;
+    int mTimeSheFoundAxe;
+    int mTimeDoorOpens;
+    int mTimeSheFoundCarrot;
+    int mNumOfCarrotsStored;
+    int mTimeShePutAllCarrots;
+    int mTimeOfAtk;
 public:
-    static constexpr float TILE_DIMENSION       = 75.0f,
-                        ACCELERATION_OF_GRAVITY = 981.0f,
-                        END_GAME_THRESHOLD      = 800.0f;
 
     DungeonL2();
     DungeonL2(Vector2 origin, const char *bgHexCode);
@@ -27,6 +36,13 @@ public:
     void update(float deltaTime) override;
     void render() override;
     void shutdown() override;
-    void processEnter() override {;}
 
+    void processEnter() override {;}
+    bool resolveLines();
+    bool getSheHasKey() const override {return mSheHasKey;}
+    bool getSheHasAxe() const override {return mSheHasAxe;}
+    int getSceneNumber() override {return 2;}
+    bool getDoorHasBeenOpened() const override {return mDoorHasBeenOpened;}
+
+    void setTimeOfAtk() {mTimeOfAtk = mTimeOfThisScene;}
 };

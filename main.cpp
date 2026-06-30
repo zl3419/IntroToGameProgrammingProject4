@@ -1,3 +1,4 @@
+#include "CS3113/Effects.h"
 #include "CS3113/ShaderProgram.h"
 #include "CS3113/Start.h"
 #include "CS3113/DungeonL1.h"
@@ -5,7 +6,6 @@
 #include "CS3113/DungeonL3.h"
 #include "CS3113/Win.h"
 #include "CS3113/Lose.h"
-
 
 // Global Constants
 constexpr int SCREEN_WIDTH  = 1000,
@@ -30,11 +30,15 @@ Effects *gEffects = nullptr;
 
 ShaderProgram gShader;
 Vector2 gLightPosition = { 0.0f, 0.0f };
-Vector2 gCharging = {0.0f, 0.0f};
+int gCharging;
 
-int gLives = 3;
+int gLives;
+int gTimer;
+bool gKeyIsInBag;
+bool gAxeIsInBag;
 Sound gJumpSound;
 Sound gDeathSound;
+
 // Function Declarations
 void switchToScene(Scene *scene);
 void initialise();
@@ -56,11 +60,14 @@ void initialise()
     InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "ESCAPE THE ISLAND");
     InitAudioDevice();
 
+    gCharging = 0;
     gShader.load("shaders/vertex.glsl", "shaders/fragment.glsl");
-
+    gLives = 3;
+    gTimer = 0;
     gJumpSound = LoadSound("assets/jump.mp3");
     gDeathSound = LoadSound("assets/death.mp3");
-    gLevels[DUNGEON] = new Dungeon(ORIGIN, "#011627");
+    gKeyIsInBag = false;
+    gAxeIsInBag = false;
 
     gLevels[START] = new Start(ORIGIN, "#011627");
     gLevels[L1] = new DungeonL1(ORIGIN, "#011627");
@@ -69,16 +76,15 @@ void initialise()
     gLevels[ENDWIN] = new Win(ORIGIN, "#011627");
     gLevels[ENDLOSE] = new Lose(ORIGIN, "#011627");
 
+    gEffects = new Effects(ORIGIN, (float) SCREEN_WIDTH * 1.5f, (float) SCREEN_HEIGHT * 1.5f);
+    gEffects->start(FADEIN);
     switchToScene(gLevels[START]);
 
     gCamera.offset   = ORIGIN;
     gCamera.rotation = 0.0f;
     gCamera.zoom     = 1.0f;
 
-    gEffects = new Effects(ORIGIN, (float) SCREEN_WIDTH * 1.25f, (float) SCREEN_HEIGHT * 1.25f);
-
-    gEffects->start(FADEIN);
-    gEffects->setEffectSpeed(0.33f);
+    gEffects->setEffectSpeed(0.3f);
 
     SetTargetFPS(FPS);
 }
@@ -90,28 +96,33 @@ void processInput()
     if (IsKeyPressed(KEY_ONE)) switchToScene(gLevels[L1]);
     if (IsKeyPressed(KEY_TWO)) switchToScene(gLevels[L2]);
     if (IsKeyPressed(KEY_THREE)) switchToScene(gLevels[L3]);
+    if (IsKeyPressed(KEY_FOUR)) switchToScene(gLevels[ENDWIN]);
+    if (IsKeyPressed(KEY_FIVE)) switchToScene(gLevels[ENDLOSE]);
+
 
     if (IsKeyPressed(KEY_ENTER))  {
         gCurrentScene->processEnter();
         return;
     }
+    if (gCurrentScene->getSceneNumber() == 3){
+        if (IsKeyDown(KEY_UP)){
+            ;
+        }
+    }
+    if (IsKeyPressed(KEY_K) && (gCurrentScene->getSceneNumber() == 2 || gCurrentScene->getSceneNumber() == 3)) {
+        if (gCurrentScene->getSheHasAxe()) {
+            gCurrentScene->setTimeOfAtk();
+            gCurrentScene->getState().hinako->atk();
+        }
+    }
     gCurrentScene->getState().hinako->resetMovement();
 
     if      (IsKeyDown(KEY_A)) gCurrentScene->getState().hinako->moveLeft();
     else if (IsKeyDown(KEY_D)) gCurrentScene->getState().hinako->moveRight();
-
-    if      (IsKeyDown(KEY_W)){
-        gCurrentScene->getState().hinako->jump();
-        PlaySound(gJumpSound);
-    } 
-    if (GetLength(gCurrentScene->getState().hinako->getMovement()) > 1.0f) 
-        gCurrentScene->getState().hinako->normaliseMovement();
-
+    else if (IsKeyDown(KEY_S)) gCurrentScene->getState().hinako->moveDown();
+    else if (IsKeyDown(KEY_W)) gCurrentScene->getState().hinako->moveUp();
     Animation hinakosCurrAnim = gCurrentScene->getState().hinako->getAnimation();
 
-    if ((IsKeyDown(KEY_S) && hinakosCurrAnim != CHARGING) || IsKeyReleased(KEY_S)) {
-        gCurrentScene->getState().hinako->charge();
-    }
 }
 
 void update() 
@@ -132,14 +143,31 @@ void update()
     {
         gCurrentScene->update(FIXED_TIMESTEP);
 
-        Vector2 cameraTarget = { gCurrentScene->getState().hinako->getPosition().x, ORIGIN.y };
+        Vector2 cameraTarget = { gCurrentScene->getState().hinako->getPosition().x, gCurrentScene->getState().hinako->getPosition().y };
+        panCamera(&gCamera, &cameraTarget);
+        gEffects->update(FIXED_TIMESTEP, &cameraTarget);
+        
+        int sceneNumber = gCurrentScene->getSceneNumber();
+        if (sceneNumber == 1){
+            if (gCurrentScene->getSheHasKey()) {
+                gKeyIsInBag = true;
+            }
+            if (gCurrentScene->getDoorHasBeenOpened()) {
+                gKeyIsInBag = false;
+            }
+        } else if (sceneNumber == 2){
+            ;   
+        } else if (sceneNumber == 3) {
+            if (gCurrentScene->getTeacherIsDefeated()){
+                gCharging = 1;
+                printf("Teacher defeated\n");
+            } else {
+                printf("Teacher not defeated\n");
+            }
+        }
 
         //if (gCurrentScene->getState().hinako->getPosition().x > gCurrentScene->getState().map->getLeftBoundary()  + (GetScreenWidth() / 2) &&
         //    gCurrentScene->getState().hinako->getPosition().x < gCurrentScene->getState().map->getRightBoundary() - (GetScreenWidth() / 2))
-        panCamera(&gCamera, &cameraTarget);
-
-        gEffects->update(FIXED_TIMESTEP, &cameraTarget);
-
         gLightPosition = gCurrentScene->getState().hinako->getPosition();
         if (gCurrentScene->getState().hinako->isCollidingEnemy()) {
             gLives--;
@@ -162,21 +190,47 @@ void render()
 
     gCurrentScene->render();
     gShader.setVector2("lightPosition", gLightPosition);
-    if (gCurrentScene->getState().hinako->getAnimation() == CHARGING)
+    //if (gCurrentScene->getState().hinako->getPosition().x > 0)
+    if (gCharging == 1)
         gShader.setInt("charging", 1);
     else 
         gShader.setInt("charging", 0);
     gShader.end();
     gEffects->render();
-
-
-
     EndMode2D();
-    std::string livesText = "LIVES: " + std::to_string(gLives);
 
+    //display lives
+    //std::string livesText = "LIVES: " + std::to_string(gLives);
+    //DrawText(livesText.c_str(), 20, 20, 40, GREEN);
 
-    DrawText(livesText.c_str(), 20, 20, 40, GREEN);
     //gCurrentScene->getState().hinako->displayCollider();
+
+    //display x, y
+    float herX = gCurrentScene->getState().hinako->getPosition().x;
+    DrawText(("x" + std::to_string(herX)).c_str(), 800, 20, 40, GREEN);
+    float herY = gCurrentScene->getState().hinako->getPosition().y;
+    DrawText(("y" + std::to_string(herY)).c_str(), 800, 60, 40, GREEN);
+
+    if (gKeyIsInBag) {
+        DrawRectangle(
+            15,   // x
+            95,    // y
+            200,   // width
+            100,   // height
+            WHITE
+        );
+        Texture keyTexture = LoadTexture("assets/key.png");
+        DrawTexturePro(
+            keyTexture,
+            {0, 0, (float)keyTexture.width, (float)keyTexture.height},
+            {20, 100, 50, 50},
+            {0, 0},
+            0,
+            WHITE
+        );
+        std::string keyText = "Key (can be used to open\n a door)";
+        DrawText(keyText.c_str(), 20, 150, 15, BLACK);
+    }
 
     EndDrawing();
 }
@@ -208,9 +262,7 @@ int main(void)
         if (gCurrentScene->getState().nextSceneID != NO_SCENE)
         {
             SceneID id = gCurrentScene->getState().nextSceneID;
-            //if (id == START) gLives = 3;
             switchToScene(gLevels[id]);
-            
         }
 
         render();

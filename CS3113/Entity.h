@@ -3,9 +3,15 @@
 
 #include "Map.h"
 
-enum Animation    { WALK_LEFT, WALK_RIGHT, IDLE_LEFT, IDLE_RIGHT, CHARGING };
+enum Animation    { WALK_LEFT, WALK_RIGHT, IDLE_LEFT, IDLE_RIGHT, WALK_DOWN, WALK_UP, IDLE_UP, IDLE_DOWN,
+                    ATK_D, ATK_U, ATK_L, ATK_R,
+                     OPEN, CLOSE, 
+                     CHEST_OPEN, CHEST_IDLE,
+                     ANG, ANN, NEU, SAD, SMI,
+                     EXPAND, CONTRACT,
+                     CHARGING };
 enum EntityStatus { ACTIVE, INACTIVE                    };
-enum EntityType   { PLAYER, BLOCK, PLATFORM, NPC, EMPTY };
+enum EntityType   { PLAYER, BLOCK, PLATFORM, NPC, DOOR, KEY, CARROT, CHEST, TEACHER, BOOK, EMPTY };
 enum AIType       { WANDERER, FOLLOWER , BOUNCER                 };
 enum AIState      { WALKING, IDLE, FOLLOWING            };
 
@@ -16,6 +22,8 @@ private:
     Vector2 mMovement;
     Vector2 mVelocity;
     Vector2 mAcceleration;
+
+    bool mIsMovingUp;
 
     Vector2 mScale;
     Vector2 mColliderDimensions;
@@ -41,19 +49,20 @@ private:
 
     int mSpeed;
     float mAngle;
-
+    int numOfUpdates;
     bool mIsCollidingTop    = false;
     bool mIsCollidingBottom = false;
     bool mIsCollidingRight  = false;
     bool mIsCollidingLeft   = false;
     bool mCollideEnemy=false;
-
+    
     EntityStatus mEntityStatus = ACTIVE;
     EntityType   mEntityType;
 
     AIType  mAIType;
     AIState mAIState;
 
+    std::string mSpeech;
     bool isColliding(Entity *other) const;
 
     void checkCollisionY(Entity *collidableEntities, int collisionCheckCount);
@@ -93,22 +102,35 @@ public:
 
     void update(float deltaTime, Entity *player, Map *map, 
         Entity *collidableEntities, int collisionCheckCount);
+    void updateAtk(float deltaTime);
     void render();
     void normaliseMovement() { Normalise(&mMovement); }
 
+    void speak(const std::string& speech);
+    void atk();
     void jump()             { mIsJumping = true;         }
     void activate()         { mEntityStatus  = ACTIVE;   }
     void deactivate()       { mEntityStatus  = INACTIVE; }
     void displayCollider();
 
     bool isActive() { return mEntityStatus == ACTIVE ? true : false; }
-
-    void moveLeft()  { mMovement.x = -1; mAnimation = IDLE_LEFT;    }
-    void moveRight() { mMovement.x =  1; mAnimation = IDLE_RIGHT;   }
-    void charge()    { mAnimation = mAnimation == CHARGING ? 
-                                    mPreviousDirection : CHARGING;  }
-
-    void resetMovement() { mMovement = { 0.0f, 0.0f }; }
+    
+    void moveLeft()  { mMovement.x = -1; if (mEntityType == PLAYER) mAnimation = WALK_LEFT;  }
+    void moveRight() { mMovement.x =  1; if (mEntityType == PLAYER) mAnimation = WALK_RIGHT; }
+    void moveUp()    { mMovement.y = -1; if (mEntityType == PLAYER) mAnimation = WALK_UP;    }
+    void moveDown()  { mMovement.y =  1; if (mEntityType == PLAYER) mAnimation = WALK_DOWN;  }
+    void resetSpeech() {mSpeech = "";}
+    void resetMovement() {
+        mMovement = { 0.0f, 0.0f }; 
+        switch(mAnimation)
+        {
+            case WALK_LEFT:  mAnimation = IDLE_LEFT;  break;
+            case WALK_RIGHT: mAnimation = IDLE_RIGHT; break;
+            case WALK_UP:    mAnimation = IDLE_UP;    break;
+            case WALK_DOWN:  mAnimation = IDLE_DOWN;  break;
+            default: break;
+        }
+    }
 
     Vector2     getPosition()              const { return mPosition;              }
     Vector2     getMovement()              const { return mMovement;              }
@@ -128,7 +150,7 @@ public:
     EntityType  getEntityType()            const { return mEntityType;            }
     AIType      getAIType()                const { return mAIType;                }
     AIState     getAIState()               const { return mAIState;               }
-
+    int         getNumOfUpdates()           const {return numOfUpdates;}
     
     bool isCollidingTop()    const { return mIsCollidingTop;    }
     bool isCollidingBottom() const { return mIsCollidingBottom; }
@@ -137,6 +159,8 @@ public:
 
     void setPosition(Vector2 newPosition)
         { mPosition = newPosition;                 }
+    void setX(float newX) {mPosition.x = newX;}
+    void setY(float newY) {mPosition.y = newY;}
     void setMovement(Vector2 newMovement)
         { mMovement = newMovement;                 }
     void setAcceleration(Vector2 newAcceleration)

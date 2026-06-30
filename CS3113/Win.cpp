@@ -82,7 +82,7 @@ void Win::initialise()
 void Win::update(float deltaTime)
 {
    UpdateMusicStream(mGameState.bgm);
-   
+   mGameState.hinako->setPosition({500, 300});
    //mGameState.hinako->update(
    //   deltaTime,      // delta time / fixed timestep
    //   nullptr,        // player
@@ -96,7 +96,22 @@ void Win::update(float deltaTime)
 void Win::render()
 {
    ClearBackground(ColorFromHex(mBGColourHexCode));
-    DrawText("You Win", 200, 250, 40, GREEN);
+   Texture bg = LoadTexture("assets/menu background.png");
+   DrawTexturePro(
+      bg,
+      {
+         0,
+         0,
+         (float)bg.width,
+         (float)bg.height
+      },
+      {0, 0, 1000, (float)bg.height / (float)bg.width * 1000},
+      {0, 0},
+      0,
+      WHITE
+   );
+   DrawText("Ecaped successfully!", 200, 150, 70, GREEN);
+   DrawText("Game Programmed by Eric Lin", 200, 400, 30, GREEN);
 }
 
 void Win::shutdown()
